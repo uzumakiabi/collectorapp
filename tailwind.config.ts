@@ -23,6 +23,12 @@ const config: Config = {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
+        panel: 'var(--radius-panel)',
+        card: 'var(--radius-card)',
+      },
+      boxShadow: {
+        panel: 'var(--shadow-panel)',
+        card: 'var(--shadow-card)',
       },
       colors: {
         background: 'hsl(var(--background))',

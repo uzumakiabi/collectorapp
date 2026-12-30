@@ -220,19 +220,19 @@ export function DashboardLayout() {
   if (status === 'loading') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-spin w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full" />
+        <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-muted/30 flex">
+    <div className="min-h-screen mesh-bg flex gap-3 p-3">
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+        <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm lg:hidden" onClick={() => setSidebarOpen(false)} />
       )}
       {/* Sidebar */}
-      <div className={`fixed inset-y-0 left-0 z-50 w-64 transform transition-transform duration-200 lg:relative lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <div className={`fixed inset-y-0 left-0 z-50 w-64 p-3 transform transition-transform duration-200 lg:relative lg:translate-x-0 lg:p-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <Sidebar
           categories={categories}
           folders={folders}
@@ -257,58 +257,56 @@ export function DashboardLayout() {
       </div>
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col min-h-screen">
+      <div className="flex-1 flex flex-col gap-3 min-w-0">
         {/* Header */}
-        <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-border">
-          <div className="flex items-center justify-between px-4 py-3 max-w-[1200px] mx-auto w-full">
-            <div className="flex items-center gap-3">
-              <button onClick={() => setSidebarOpen(true)} aria-label="Open menu" className="lg:hidden p-2 hover:bg-muted rounded-lg">
-                <Menu className="w-5 h-5" />
-              </button>
-              <div className="flex items-center gap-2">
-                <Package className="w-5 h-5 text-teal-600" />
-                <h1 className="text-lg font-display font-bold tracking-tight hidden sm:block">Collection Manager</h1>
-              </div>
+        <header className="sticky top-0 z-30 glass-pill flex items-center justify-between gap-3 px-3 py-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <button onClick={() => setSidebarOpen(true)} aria-label="Open menu" className="lg:hidden p-2 rounded-full hover:bg-[var(--glass-2)] transition">
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2 min-w-0">
+              <Package className="w-5 h-5 text-primary shrink-0" />
+              <h1 className="text-lg font-display font-bold tracking-tight truncate hidden sm:block">Collection Manager</h1>
             </div>
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <Link href="/profile" aria-label="Profile" className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden border border-border hover:ring-2 hover:ring-teal-600/30 transition shrink-0" title="Profile">
-                {avatar ? (
-                  <Image src={`/avatars/${avatar}`} alt="Profile" fill className="object-cover" />
-                ) : (
-                  <User className="w-5 h-5 m-auto text-muted-foreground" />
-                )}
-              </Link>
-              <button onClick={() => signOut()} aria-label="Sign out" className="p-2 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground transition" title="Sign Out">
-                <LogOut className="w-5 h-5" />
-              </button>
-            </div>
+          </div>
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <Link href="/profile" aria-label="Profile" className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden border border-[var(--glass-line)] hover:ring-2 hover:ring-primary/30 transition shrink-0" title="Profile">
+              {avatar ? (
+                <Image src={`/avatars/${avatar}`} alt="Profile" fill className="object-cover" />
+              ) : (
+                <User className="w-5 h-5 m-auto text-muted-foreground" />
+              )}
+            </Link>
+            <button onClick={() => signOut()} aria-label="Sign out" className="p-2 rounded-full hover:bg-[var(--glass-2)] text-muted-foreground hover:text-foreground transition" title="Sign Out">
+              <LogOut className="w-5 h-5" />
+            </button>
           </div>
         </header>
 
         {/* Toolbar */}
-        <div className="px-4 py-3 border-b border-border bg-background">
-          <div className="max-w-[1200px] mx-auto w-full">
+        <div className="glass-panel px-4 py-3.5">
+          <div className="w-full">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <LayoutGrid className="w-5 h-5 text-teal-600" />
-                <h2 className="text-xl font-display font-semibold tracking-tight">{currentTitle}</h2>
-                <span className="text-sm text-muted-foreground">({total} items)</span>
+              <div className="flex items-center gap-2 min-w-0">
+                <LayoutGrid className="w-5 h-5 text-primary shrink-0" />
+                <h2 className="text-xl font-display font-semibold tracking-tight truncate">{currentTitle}</h2>
+                <span className="text-sm text-muted-foreground tabular-nums shrink-0">({total} items)</span>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 <button onClick={() => { setEditingItem(null); setShowItemModal(true); }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-sm font-medium transition">
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium text-primary-foreground border border-white/30 [background-image:linear-gradient(to_bottom,hsl(var(--primary)),hsl(var(--primary)/0.88))] [box-shadow:inset_0_1px_0_rgba(255,255,255,0.42),0_8px_18px_-10px_hsl(var(--primary)/0.9)] hover:-translate-y-px transition">
                   <Plus className="w-4 h-4" /> Add Item
                 </button>
                 <button onClick={() => setShowBatchUpload(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 bg-secondary hover:bg-secondary/80 text-secondary-foreground rounded-lg text-sm font-medium transition">
+                  className="inline-flex items-center gap-1.5 px-4 py-2 glass-pill text-sm font-medium text-foreground hover:bg-[var(--glass)] hover:-translate-y-px transition">
                   <Upload className="w-4 h-4" /> Batch Add
                 </button>
                 <button onClick={() => setShowExport(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 bg-secondary hover:bg-secondary/80 text-secondary-foreground rounded-lg text-sm font-medium transition">
+                  className="inline-flex items-center gap-1.5 px-4 py-2 glass-pill text-sm font-medium text-foreground hover:bg-[var(--glass)] hover:-translate-y-px transition">
                   <Download className="w-4 h-4" /> Export
                 </button>
                 <button onClick={() => setShowImport(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 bg-secondary hover:bg-secondary/80 text-secondary-foreground rounded-lg text-sm font-medium transition">
+                  className="inline-flex items-center gap-1.5 px-4 py-2 glass-pill text-sm font-medium text-foreground hover:bg-[var(--glass)] hover:-translate-y-px transition">
                   <FileUp className="w-4 h-4" /> Import
                 </button>
               </div>
@@ -317,19 +315,21 @@ export function DashboardLayout() {
             {/* Search & Sort */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mt-3">
               <div className="relative flex-1 w-full sm:max-w-sm">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <input
                   type="text" value={search} onChange={e => setSearch(e.target.value)}
                   placeholder="Search items..."
                   aria-label="Search items"
-                  className="w-full pl-10 pr-4 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition"
+                  className="w-full pl-10 pr-4 py-2 rounded-full glass-field text-foreground text-sm focus:ring-2 focus:ring-ring/40 focus:border-ring outline-none transition"
                 />
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-0.5 glass-pill p-1">
                 {[{ key: 'name', label: 'Name' }, { key: 'price', label: 'Price' }, { key: 'createdAt', label: 'Date' }].map(s => (
                   <button key={s.key} onClick={() => toggleSort(s.key)}
-                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm transition ${
-                      sortBy === s.key ? 'bg-teal-600 text-white' : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                    className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm transition ${
+                      sortBy === s.key
+                        ? 'bg-[var(--glass)] text-foreground font-medium shadow-[0_1px_3px_rgba(0,0,0,0.12),inset_0_1px_0_var(--glass-inner)]'
+                        : 'text-muted-foreground hover:text-foreground'
                     }`}>
                     {s.label}
                     {sortBy === s.key && (sortDir === 'asc' ? <SortAsc className="w-3 h-3" /> : <SortDesc className="w-3 h-3" />)}
@@ -338,17 +338,17 @@ export function DashboardLayout() {
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <select value={condition} onChange={e => setCondition(e.target.value)} aria-label="Filter by condition"
-                  className="px-2 py-1.5 rounded-lg border border-input bg-background text-foreground text-sm focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition">
+                  className="px-3 py-1.5 rounded-full glass-field text-foreground text-sm focus:ring-2 focus:ring-ring/40 focus:border-ring outline-none transition">
                   <option value="">All conditions</option>
                   {Object.keys(CONDITIONS).map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
                 <input type="number" step="0.01" value={minPrice} onChange={e => setMinPrice(e.target.value)} placeholder="Min" aria-label="Minimum price"
-                  className="w-20 px-2 py-1.5 rounded-lg border border-input bg-background text-foreground text-sm focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition" />
+                  className="w-20 px-3 py-1.5 rounded-full glass-field text-foreground text-sm focus:ring-2 focus:ring-ring/40 focus:border-ring outline-none transition" />
                 <input type="number" step="0.01" value={maxPrice} onChange={e => setMaxPrice(e.target.value)} placeholder="Max" aria-label="Maximum price"
-                  className="w-20 px-2 py-1.5 rounded-lg border border-input bg-background text-foreground text-sm focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition" />
+                  className="w-20 px-3 py-1.5 rounded-full glass-field text-foreground text-sm focus:ring-2 focus:ring-ring/40 focus:border-ring outline-none transition" />
                 {(condition || minPrice || maxPrice) && (
                   <button onClick={() => { setCondition(''); setMinPrice(''); setMaxPrice(''); }}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-secondary text-secondary-foreground hover:bg-secondary/80 text-sm transition">
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full glass-pill text-foreground hover:bg-[var(--glass)] text-sm transition">
                     <X className="w-3 h-3" /> Clear
                   </button>
                 )}
@@ -358,13 +358,13 @@ export function DashboardLayout() {
         </div>
 
         {/* Grid */}
-        <div className="flex-1 px-4 py-4">
-          <div className="max-w-[1200px] mx-auto w-full">
+        <div className="flex-1 glass-panel p-4">
+          <div className="w-full">
             <ItemGrid items={items} loading={loading} onEdit={handleEditItem} onDelete={handleDeleteItem} onView={handleViewItem} currency={currency} />
             {nextOffset != null && (
               <div className="flex justify-center mt-4">
                 <button onClick={loadMore} disabled={loadingMore}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-secondary hover:bg-secondary/80 text-secondary-foreground rounded-lg text-sm font-medium transition disabled:opacity-50">
+                  className="inline-flex items-center gap-1.5 px-5 py-2 glass-pill text-foreground hover:bg-[var(--glass)] rounded-full text-sm font-medium transition disabled:opacity-50">
                   {loadingMore && <Loader2 className="w-4 h-4 animate-spin" />}
                   {loadingMore ? 'Loading...' : 'Load more'}
                 </button>
@@ -373,6 +373,12 @@ export function DashboardLayout() {
           </div>
         </div>
       </div>
+
+      {/* Floating add button */}
+      <button onClick={() => { setEditingItem(null); setShowItemModal(true); }} aria-label="Add item"
+        className="fixed right-6 bottom-6 z-30 w-14 h-14 rounded-full grid place-items-center text-primary-foreground border border-white/40 [background-image:linear-gradient(to_bottom,hsl(var(--primary)),hsl(var(--primary)/0.88))] [box-shadow:inset_0_1px_0_rgba(255,255,255,0.45),0_18px_34px_-14px_hsl(var(--primary)/0.95)] hover:-translate-y-0.5 transition">
+        <Plus className="w-6 h-6" />
+      </button>
 
       {/* Modals */}
       {showItemModal && (
@@ -432,13 +438,13 @@ function DashboardPopup({ currency, onClose }: { currency: string; onClose: () =
   useModalA11y(panelRef, onClose);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-0 sm:p-4" onClick={onClose}>
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`} className="bg-background w-full h-full sm:h-auto sm:max-h-[90vh] sm:max-w-3xl sm:rounded-xl shadow-xl overflow-y-auto" onClick={e => e.stopPropagation()}>
-        <div className="sticky top-0 z-10 bg-background border-b border-border flex items-center justify-between px-4 py-3">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-4" onClick={onClose}>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`} className="glass-panel bg-[var(--glass)] w-full h-full sm:h-auto sm:max-h-[90vh] sm:max-w-3xl overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="sticky top-0 z-10 bg-[var(--glass)] backdrop-blur-xl border-b border-[var(--glass-line)] flex items-center justify-between px-4 py-3">
           <h2 id={`${uid}-title`} className="text-lg font-display font-semibold text-foreground flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-teal-600" /> Dashboard
+            <BarChart3 className="w-5 h-5 text-primary" /> Dashboard
           </h2>
-          <button onClick={onClose} aria-label="Close" className="p-1.5 hover:bg-muted rounded-lg"><X className="w-5 h-5" /></button>
+          <button onClick={onClose} aria-label="Close" className="p-1.5 rounded-full hover:bg-[var(--glass-2)] transition"><X className="w-5 h-5" /></button>
         </div>
         <div className="p-4">
           <DashboardWidget currency={currency} />

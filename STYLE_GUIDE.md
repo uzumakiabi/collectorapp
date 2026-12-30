@@ -45,6 +45,43 @@ All colors use CSS variables — **never hardcode color values**.
 
 Usage: `bg-primary`, `text-muted-foreground`, `border-border`, etc.
 
+### Glass Tokens
+
+The Liquid Glass surfaces are built from these variables. They flip automatically between light and dark in `globals.css` — never hardcode a glass fill or edge.
+
+| Token | Purpose |
+|-------|---------|
+| `--glass` | Primary panel fill (sidebar, toolbar, grid panel, dialogs) |
+| `--glass-2` | Nested card and capsule fill |
+| `--glass-line` | Hairline edge on glass surfaces |
+| `--glass-inner` | Inner top highlight that gives the specular edge |
+| `--field-line` | Input border — deliberately darker than `--glass-line` so fields read as fields on a light panel |
+| `--mesh-1` … `--mesh-4` | The four mesh gradient stops behind the panels |
+
+Reference them as `bg-[var(--glass)]`, `border-[var(--glass-line)]`, or use the utilities below.
+
+---
+
+## Glass Surfaces
+
+The app is built as floating glass panels over a mesh field. Use the utilities from `globals.css` rather than composing the fills by hand.
+
+| Utility | Purpose |
+|---------|---------|
+| `mesh-bg` | Page background: base colour plus the four-stop mesh gradient. Apply once per page root. |
+| `glass-panel` | Primary floating surface — panel radius, blur, hairline edge, layered shadow. Sidebar, toolbar, grid panel, dialogs. |
+| `glass-card` | Nested card inside a panel — card radius, lighter fill, inner highlight. Item cards, stat tiles. |
+| `glass-pill` | Capsule control — pill radius, glass fill. Secondary buttons, segmented controls, chips. |
+| `glass-field` | Capsule input — same as `glass-pill` but with the `--field-line` edge. Use for every text/number/select input. |
+| `glass-active` | Tinted accent chip for the selected sidebar row. |
+
+**Rules**
+
+- One `mesh-bg` per page, on the outermost element. Panels sit on top of it with `gap-3` and `p-3`.
+- Never put `glass-panel` inside another `glass-panel` — nest `glass-card` instead, or the blur stacks and turns muddy.
+- `glass-field` for anything the user types into; `glass-pill` for anything they press. The two differ only by border colour, but that difference is what makes inputs legible.
+- Browsers without `backdrop-filter` fall back to solid `card`/`muted` fills via the `@supports not` block — keep that block in sync if you add a surface.
+
 ---
 
 ## Spacing Scale
@@ -67,24 +104,30 @@ Based on an 8px grid. Use these CSS variables or Tailwind equivalents:
 
 ## Shadow Scale
 
-| Token | Default Usage |
-|-------|-------|
-| `--shadow-sm` | Subtle card lift, input focus |
-| `--shadow-md` | Cards, dropdowns, popovers |
-| `--shadow-lg` | Modals, elevated panels |
+| Token | Default Usage | Tailwind |
+|-------|---------------|----------|
+| `--shadow-sm` | Subtle card lift, input focus | `shadow-sm` |
+| `--shadow-md` | Cards, dropdowns, popovers | `shadow-md` |
+| `--shadow-lg` | Modals, elevated panels | `shadow-lg` |
+| `--shadow-panel` | Floating glass panels and dialogs | `shadow-panel` |
+| `--shadow-card` | Hover lift on glass cards | `shadow-card` |
 
-These are CSS variables only — use them directly in inline styles or custom CSS as `var(--shadow-sm)` etc. They are not mapped to Tailwind's `shadow-*` utilities.
+`--shadow-panel` and `--shadow-card` are mapped to Tailwind as `shadow-panel` and `shadow-card`. The first three are Tailwind's own scale. For the inner specular highlight, pair the shadow with `inset 0 1px 0 var(--glass-inner)` — the `glass-*` utilities already do this.
 
 ---
 
 ## Border Radius
 
-| Token | Value | Default Usage |
-|-------|-------|-------|
-| `--radius` | 0.625rem | Default (buttons, inputs, cards) |
-| `--radius-sm` | calc(var(--radius) - 4px) | Small elements (badges, chips) |
-| `--radius-lg` | calc(var(--radius) + 4px) | Large containers, hero cards |
-| `--radius-full` | 9999px | Avatars, pills, circular buttons |
+| Token | Value | Tailwind | Default Usage |
+|-------|-------|----------|---------------|
+| `--radius` | 0.625rem | `rounded-lg` | Legacy default |
+| `--radius-sm` | calc(var(--radius) - 4px) | `rounded-sm` | Small elements (badges, chips) |
+| `--radius-lg` | calc(var(--radius) + 4px) | `rounded-lg` | Legacy large containers |
+| `--radius-panel` | 1.625rem | `rounded-panel` | Floating panels, dialogs |
+| `--radius-card` | 1.25rem | `rounded-card` | Glass cards, item tiles |
+| `--radius-full` | 9999px | `rounded-full` | Capsules, avatars, circular buttons |
+
+Buttons, inputs, selects and segmented controls are all capsules (`rounded-full`). Panels use `rounded-panel`, cards inside them use `rounded-card`.
 
 ---
 
@@ -153,15 +196,15 @@ Centered card on gradient background. Use for login, signup, onboarding flows.
 ### Core
 | Component | Import | Key Props |
 |-----------|--------|-----------|
-| `Button` | `@/components/ui/button` | `variant` (`default`\|`secondary`\|`outline`\|`ghost`\|`destructive`\|`link`\|`glass-dark`\|`glass-light`), `size` (`default`\|`xs`\|`sm`\|`lg`\|`icon`\|`icon-sm`), `loading` (boolean). **`glass-dark`**: for dark/vivid backgrounds. **`glass-light`**: for light/pale backgrounds. **Link**: focus uses underline, not ring. |
+| `Button` | `@/components/ui/button` | `variant` (`default`\|`secondary`\|`outline`\|`ghost`\|`destructive`\|`link`\|`glass-dark`\|`glass-light`), `size` (`default`\|`xs`\|`sm`\|`lg`\|`icon`\|`icon-sm`), `loading` (boolean). All sizes are capsules. **`default`**: gradient primary with a specular top edge. **`secondary`/`outline`**: `glass-pill`. **`glass-dark`**: for dark/vivid backgrounds. **`glass-light`**: for light/pale backgrounds. **Link**: focus uses underline, not ring. |
 | `Badge` | `@/components/ui/badge` | `variant` (`default`\|`secondary`\|`outline`\|`destructive`) |
-| `Card` | `@/components/ui/card` | `variant` (`default`\|`interactive`\|`glass-dark`\|`glass-dark-interactive`\|`glass-light`\|`glass-light-interactive`\|`ghost`). Composed: `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`. **Interactive**: always wrap in `<a>` or `<button>` for keyboard access. |
+| `Card` | `@/components/ui/card` | `variant` (`default`\|`interactive`\|`glass-dark`\|`glass-dark-interactive`\|`glass-light`\|`glass-light-interactive`\|`ghost`). Default is `glass-card` with `rounded-card`. Composed: `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`. **Interactive**: always wrap in `<a>` or `<button>` for keyboard access. |
 | `Separator` | `@/components/ui/separator` | `orientation` (`horizontal`\|`vertical`) |
 
 ### Forms
 | Component | Import |
 |-----------|--------|
-| `Input` | `@/components/ui/input` | `variant` (`default`\|`error`\|`success`\|`ghost`), `size` (`default`\|`sm`\|`lg`) |
+| `Input` | `@/components/ui/input` | `variant` (`default`\|`error`\|`success`\|`ghost`), `size` (`default`\|`sm`\|`lg`). Capsule with the `--field-line` edge. |
 | `Textarea` | `@/components/ui/textarea` | `variant` (`default`\|`error`\|`success`\|`ghost`) |
 | `Label` | `@/components/ui/label` |
 | `Select` | `@/components/ui/select` |
@@ -189,7 +232,7 @@ Centered card on gradient background. Use for login, signup, onboarding flows.
 ### Overlays & Feedback
 | Component | Import |
 |-----------|--------|
-| `Dialog` | `@/components/ui/dialog` |
+| `Dialog` | `@/components/ui/dialog` | Frosted glass panel (`rounded-panel`) over a `bg-black/40` blurred overlay. |
 | `AlertDialog` | `@/components/ui/alert-dialog` |
 | `Sheet` | `@/components/ui/sheet` — side-panel overlay |
 | `Drawer` | `@/components/ui/drawer` — bottom sheet (great for mobile) |

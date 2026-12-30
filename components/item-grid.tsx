@@ -27,11 +27,11 @@ export function ItemGrid({ items, loading, onEdit, onDelete, onView, currency = 
     return (
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
         {Array.from({ length: 10 }).map((_, i) => (
-          <div key={i} className="bg-card rounded-xl overflow-hidden animate-pulse">
-            <div className="aspect-square bg-muted" />
-            <div className="p-3 space-y-2">
-              <div className="h-4 bg-muted rounded w-3/4" />
-              <div className="h-3 bg-muted rounded w-1/2" />
+          <div key={i} className="glass-card rounded-card p-2 overflow-hidden animate-pulse">
+            <div className="aspect-square rounded-[14px] bg-muted" />
+            <div className="px-1 pt-2.5 pb-1 space-y-2">
+              <div className="h-4 bg-muted rounded-full w-3/4" />
+              <div className="h-3 bg-muted rounded-full w-1/2" />
             </div>
           </div>
         ))}
@@ -42,7 +42,7 @@ export function ItemGrid({ items, loading, onEdit, onDelete, onView, currency = 
   if ((items?.length ?? 0) === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
-        <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+        <div className="w-16 h-16 rounded-full glass-pill flex items-center justify-center mb-4">
           <ImageIcon className="w-8 h-8 text-muted-foreground" />
         </div>
         <h3 className="text-lg font-medium text-foreground">No items yet</h3>
@@ -71,10 +71,10 @@ function ItemCard({ item, index, onEdit, onDelete, onView, currency }: { item: I
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index * 0.03, 0.3), duration: 0.3 }}
-      className="group bg-card rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow border border-border/50"
+      className="group glass-card rounded-card p-2 transition-all duration-normal hover:bg-[var(--glass)] hover:shadow-card hover:-translate-y-0.5"
     >
       {/* Photo */}
-      <div className="aspect-square bg-muted relative overflow-hidden">
+      <div className="aspect-square bg-muted relative overflow-hidden rounded-[14px]">
         <button type="button" onClick={() => onView(item)} aria-label={`View ${item?.name ?? 'item'}`} className="block w-full h-full">
           {photoUrl ? (
             <img src={photoUrl} alt={item?.name ?? 'Item'} loading="lazy" decoding="async" className="w-full h-full object-cover" />
@@ -99,33 +99,33 @@ function ItemCard({ item, index, onEdit, onDelete, onView, currency }: { item: I
       </div>
 
       {/* Info */}
-      <div className="p-3">
+      <div className="px-1 pt-2.5 pb-1">
         <h3 className="font-medium text-sm text-foreground truncate">{item?.name ?? 'Untitled'}</h3>
         <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-          <span className="text-xs px-1.5 py-0.5 rounded bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400 truncate max-w-[80px]">
+          <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary truncate max-w-[80px]">
             {item?.category?.name ?? ''}
           </span>
           {item?.condition && (
-            <span className={`text-xs px-1.5 py-0.5 rounded ${condClass}`}>
+            <span className={`text-xs px-2 py-0.5 rounded-full ${condClass}`}>
               {item.condition}
             </span>
           )}
         </div>
         {item?.price != null && (
-          <div className="flex items-center gap-1 mt-1.5 text-sm font-mono font-medium text-foreground">
+          <div className="flex items-center gap-1 mt-1.5 text-sm font-mono font-medium text-foreground tabular-nums">
             <span className="text-muted-foreground">{symbol}</span>
             {Number(item.price).toFixed(2)}
           </div>
         )}
         <div className="flex items-center gap-1 mt-2 [@media(hover:hover)]:hidden">
-          <button onClick={() => onView(item)} aria-label={`View ${item?.name ?? 'item'}`} className="p-1.5 rounded-lg bg-muted hover:bg-muted/80 transition">
+          <button onClick={() => onView(item)} aria-label={`View ${item?.name ?? 'item'}`} className="p-1.5 rounded-full glass-pill hover:bg-[var(--glass)] transition">
             <Eye className="w-4 h-4 text-muted-foreground" />
           </button>
-          <button onClick={() => onEdit(item)} aria-label={`Edit ${item?.name ?? 'item'}`} className="p-1.5 rounded-lg bg-muted hover:bg-muted/80 transition">
+          <button onClick={() => onEdit(item)} aria-label={`Edit ${item?.name ?? 'item'}`} className="p-1.5 rounded-full glass-pill hover:bg-[var(--glass)] transition">
             <Edit className="w-4 h-4 text-muted-foreground" />
           </button>
-          <button onClick={() => onDelete(item?.id)} aria-label={`Delete ${item?.name ?? 'item'}`} className="p-1.5 rounded-lg bg-muted hover:bg-red-50 transition">
-            <Trash2 className="w-4 h-4 text-red-500" />
+          <button onClick={() => onDelete(item?.id)} aria-label={`Delete ${item?.name ?? 'item'}`} className="p-1.5 rounded-full glass-pill hover:bg-destructive/10 transition">
+            <Trash2 className="w-4 h-4 text-destructive" />
           </button>
         </div>
       </div>
