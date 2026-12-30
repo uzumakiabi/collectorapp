@@ -29,6 +29,7 @@ export interface Folder {
 export interface ItemPhoto {
   id?: string;
   data?: string | null;
+  storageKey?: string | null;
   contentType?: string;
   order?: number;
   itemId?: string;

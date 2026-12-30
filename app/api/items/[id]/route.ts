@@ -47,7 +47,7 @@ export async function PUT(request: Request, { params }: { params: { id: string }
     const parsedBody = await readJsonWithLimit(request);
     if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
     const body = parsedBody.data;
-    const { name, description, price, purchasePrice, purchaseDate, isGift, condition, categoryId, customValues, photos, folderIds, inputCurrency } = body;
+    const { name, description, price, purchasePrice, purchaseDate, isGift, condition, categoryId, customValues, photos, folderIds, inputCurrency, keepPhotoIds: keepPhotoIdsRaw } = body;
 
     if (inputCurrency !== undefined && inputCurrency !== null && !CURRENCIES[inputCurrency]) {
       return NextResponse.json({ error: 'Invalid currency' }, { status: 400 });
@@ -78,6 +78,14 @@ export async function PUT(request: Request, { params }: { params: { id: string }
     const photoError = validatePhotos(photos);
     if (photoError) return NextResponse.json({ error: photoError }, { status: 400 });
 
+    let keepPhotoIds: string[] | undefined;
+    if (keepPhotoIdsRaw !== undefined) {
+      if (!Array.isArray(keepPhotoIdsRaw) || keepPhotoIdsRaw.some((id: any) => typeof id !== 'string')) {
+        return NextResponse.json({ error: 'Invalid photo' }, { status: 400 });
+      }
+      keepPhotoIds = Array.from(new Set(keepPhotoIdsRaw));
+    }
+
     const processedPhotos = photos
       ? await Promise.all((photos ?? []).map((p: any) => processPhoto({ data: p.data, contentType: p.contentType })))
       : null;
@@ -85,9 +93,19 @@ export async function PUT(request: Request, { params }: { params: { id: string }
     const existingPhotos = photos
       ? await prisma.itemPhoto.findMany({
           where: { itemId: params.id },
-          select: { id: true, storageKey: true, itemId: true },
+          select: { id: true, storageKey: true, itemId: true, order: true },
         })
       : [];
+
+    const keptPhotos = keepPhotoIds
+      ? existingPhotos.filter((photo) => keepPhotoIds!.includes(photo.id))
+      : [];
+    const removedPhotos = existingPhotos.filter((photo) => !keptPhotos.includes(photo));
+    const nextPhotoOrder = existingPhotos.reduce((max, photo) => Math.max(max, photo.order), -1) + 1;
+
+    if (photos && keptPhotos.length + (photos?.length ?? 0) > 3) {
+      return NextResponse.json({ error: 'At most 3 photos are allowed' }, { status: 400 });
+    }
 
     const photoRows = processedPhotos ? await persistPhotos(params.id, processedPhotos) : null;
 
@@ -121,8 +139,8 @@ export async function PUT(request: Request, { params }: { params: { id: string }
     const finalPurchasePrice = nextIsGift ? 0 : parsedPurchasePrice !== undefined ? convert(parsedPurchasePrice) : existing.purchasePrice;
 
     const item = await prisma.$transaction(async (tx) => {
-      if (photos) {
-        await tx.itemPhoto.deleteMany({ where: { itemId: params.id } });
+      if (removedPhotos.length > 0) {
+        await tx.itemPhoto.deleteMany({ where: { id: { in: removedPhotos.map((photo) => photo.id) } } });
       }
 
       const updated = await tx.item.update({
@@ -145,7 +163,7 @@ export async function PUT(request: Request, { params }: { params: { id: string }
                 contentType: p.contentType,
                 thumbnail: p.thumbnail,
                 storageKey: p.storageKey,
-                order: p.order,
+                order: nextPhotoOrder + p.order,
               })),
             },
           } : {}),
@@ -190,8 +208,8 @@ export async function PUT(request: Request, { params }: { params: { id: string }
       return updated;
     });
 
-    if (existingPhotos.length > 0) {
-      await deleteStoredPhotos(existingPhotos);
+    if (removedPhotos.length > 0) {
+      await deleteStoredPhotos(removedPhotos);
     }
 
     return NextResponse.json(item);

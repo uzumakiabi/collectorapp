@@ -22,11 +22,17 @@ interface ItemModalProps {
 const CONDITIONS = ['Mint', 'Near Mint', 'Good', 'Fair', 'Poor'];
 
 interface TempPhoto {
+  id?: string;
   file?: File;
   objectUrl?: string;
   data?: string;
   contentType?: string;
-  existingUrl?: string;
+}
+
+function photoPreviewUrl(photo: TempPhoto): string {
+  if (photo.objectUrl) return photo.objectUrl;
+  if (photo.id) return `/api/photos/${photo.id}?size=thumb`;
+  return photo.data ?? '';
 }
 
 export function ItemModal({ item, categories, folders, onClose, onSaved, defaultCategoryId, currency = 'USD' }: ItemModalProps) {
@@ -60,9 +66,9 @@ export function ItemModal({ item, categories, folders, onClose, onSaved, default
   useEffect(() => {
     if (item?.photos?.length) {
       const loaded: TempPhoto[] = (item.photos ?? []).map((p: any) => ({
+        id: p.id ?? undefined,
         data: p.data ?? undefined,
         contentType: p.contentType ?? 'image/jpeg',
-        existingUrl: p.data ?? undefined,
       }));
       setPhotos(loaded);
     }
@@ -128,15 +134,18 @@ export function ItemModal({ item, categories, folders, onClose, onSaved, default
     if (!categoryId) { toast.error('Category is required'); return; }
     setSaving(true);
     try {
-      // Collect photo data (base64)
+      // Collect photo data (base64) for newly added photos; existing photos are kept by id
       const uploadedPhotos: any[] = [];
+      const keepPhotoIds: string[] = [];
       for (const photo of (photos ?? [])) {
-        if (photo.data) {
+        if (photo.id) {
+          keepPhotoIds.push(photo.id);
+        } else if (photo.data) {
           uploadedPhotos.push({ data: photo.data, contentType: photo.contentType ?? 'image/jpeg' });
         }
       }
 
-      const body = {
+      const body: any = {
         name: name.trim(),
         description: description || null,
         price: price || null,
@@ -150,6 +159,7 @@ export function ItemModal({ item, categories, folders, onClose, onSaved, default
         photos: uploadedPhotos,
         folderIds: selectedFolderIds,
       };
+      if (isEdit) body.keepPhotoIds = keepPhotoIds;
 
       const url = isEdit ? `/api/items/${item.id}` : '/api/items';
       const method = isEdit ? 'PUT' : 'POST';
@@ -187,7 +197,7 @@ export function ItemModal({ item, categories, folders, onClose, onSaved, default
             <div className="flex gap-2 flex-wrap">
               {(photos ?? []).map((p: TempPhoto, idx: number) => (
                 <div key={idx} className="relative w-20 h-20 rounded-lg overflow-hidden bg-muted group">
-                  <img src={p.objectUrl ?? p.existingUrl ?? ''} alt="" className="w-full h-full object-cover" />
+                  <img src={photoPreviewUrl(p)} alt="" className="w-full h-full object-cover" />
                   <button onClick={() => removePhoto(idx)} aria-label={`Remove photo ${idx + 1}`}
                     className="absolute top-1 right-1 p-0.5 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition">
                     <Trash2 className="w-3 h-3" />
