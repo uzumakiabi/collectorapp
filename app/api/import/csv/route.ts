@@ -5,7 +5,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { parseCsv } from '@/lib/csv';
-import { rateLimit } from '@/lib/rate-limit';
+import { rateLimitShared } from '@/lib/rate-limit';
 
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const MAX_ROWS = 1000;
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const userId = session.user.id;
 
-    if (!rateLimit('import:' + userId, 10, 60 * 60 * 1000)) {
+    if (!(await rateLimitShared('import:' + userId, 10, 60 * 60 * 1000))) {
       return NextResponse.json({ error: 'Too many imports, try again later' }, { status: 429 });
     }
 

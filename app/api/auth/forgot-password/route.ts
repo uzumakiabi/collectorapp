@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { rateLimit, getClientIp } from '@/lib/rate-limit';
+import { rateLimitShared, getClientIp } from '@/lib/rate-limit';
 import crypto from 'crypto';
 
 const GENERIC_MESSAGE = 'If that email is registered, a reset link has been sent.';
@@ -15,10 +15,10 @@ export async function POST(request: Request) {
     }
 
     const ip = getClientIp(request);
-    if (!rateLimit(`forgot-password:${ip}`, 5, 15 * 60 * 1000)) {
+    if (!(await rateLimitShared(`forgot-password:${ip}`, 5, 15 * 60 * 1000))) {
       return NextResponse.json({ error: 'Too many requests, please try again later' }, { status: 429 });
     }
-    if (!rateLimit(`forgot-password:email:${String(email).toLowerCase()}`, 3, 15 * 60 * 1000)) {
+    if (!(await rateLimitShared(`forgot-password:email:${String(email).toLowerCase()}`, 3, 15 * 60 * 1000))) {
       return NextResponse.json({ message: GENERIC_MESSAGE });
     }
 

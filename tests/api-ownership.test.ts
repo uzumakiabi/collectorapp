@@ -17,6 +17,11 @@ const { getServerSession, prismaMock } = vi.hoisted(() => ({
 vi.mock('next-auth', () => ({ getServerSession }));
 vi.mock('@/lib/auth', () => ({ authOptions: {} }));
 vi.mock('@/lib/prisma', () => ({ prisma: prismaMock }));
+vi.mock('@/lib/rate-limit', () => ({
+  rateLimitShared: vi.fn().mockResolvedValue(true),
+  pruneRateLimits: vi.fn().mockResolvedValue(undefined),
+  getClientIp: vi.fn().mockReturnValue('203.0.113.7'),
+}));
 vi.mock('@/lib/photo-processing', () => ({
   processPhoto: vi.fn(async ({ data, contentType }: { data: string; contentType?: string }) => ({
     data,

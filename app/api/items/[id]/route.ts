@@ -7,6 +7,9 @@ import { prisma } from '@/lib/prisma';
 import { CURRENCIES, convertWithRates, getLiveRates } from '@/lib/currency';
 import { validatePhotos } from '@/lib/validate-photos';
 import { processPhoto } from '@/lib/photo-processing';
+import { deleteStoredPhotos, persistPhotos } from '@/lib/photo-storage';
+import { readJsonWithLimit } from '@/lib/request-body';
+import { getClientIp, rateLimitShared } from '@/lib/rate-limit';
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   try {
@@ -16,7 +19,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
     const item = await prisma.item.findFirst({
       where: { id: params.id, userId },
       include: {
-        photos: { orderBy: { order: 'asc' } },
+        photos: { orderBy: { order: 'asc' }, select: { id: true, order: true, contentType: true, storageKey: true } },
         category: { include: { customFields: true } },
         folderItems: { include: { folder: true } },
         priceHistory: { orderBy: { recordedAt: 'asc' } },
@@ -38,7 +41,12 @@ export async function PUT(request: Request, { params }: { params: { id: string }
     const existing = await prisma.item.findFirst({ where: { id: params.id, userId } });
     if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-    const body = await request.json();
+    const allowed = await rateLimitShared(`items:update:${userId}:${getClientIp(request)}`, 60, 60_000);
+    if (!allowed) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+
+    const parsedBody = await readJsonWithLimit(request);
+    if (!parsedBody.ok) return NextResponse.json({ error: parsedBody.error }, { status: parsedBody.status });
+    const body = parsedBody.data;
     const { name, description, price, purchasePrice, purchaseDate, isGift, condition, categoryId, customValues, photos, folderIds, inputCurrency } = body;
 
     if (inputCurrency !== undefined && inputCurrency !== null && !CURRENCIES[inputCurrency]) {
@@ -73,6 +81,15 @@ export async function PUT(request: Request, { params }: { params: { id: string }
     const processedPhotos = photos
       ? await Promise.all((photos ?? []).map((p: any) => processPhoto({ data: p.data, contentType: p.contentType })))
       : null;
+
+    const existingPhotos = photos
+      ? await prisma.itemPhoto.findMany({
+          where: { itemId: params.id },
+          select: { id: true, storageKey: true, itemId: true },
+        })
+      : [];
+
+    const photoRows = processedPhotos ? await persistPhotos(params.id, processedPhotos) : null;
 
     let purchaseDateValue: Date | null | undefined = undefined;
     if (purchaseDate !== undefined) {
@@ -120,13 +137,15 @@ export async function PUT(request: Request, { params }: { params: { id: string }
           condition: condition ?? existing.condition,
           categoryId: categoryId ?? existing.categoryId,
           customValues: customValues ?? existing.customValues,
-          ...(photos ? {
+          ...(photoRows ? {
             photos: {
-              create: (processedPhotos ?? []).map((p, idx: number) => ({
+              create: photoRows.map((p) => ({
+                id: p.id,
                 data: p.data,
                 contentType: p.contentType,
                 thumbnail: p.thumbnail,
-                order: idx,
+                storageKey: p.storageKey,
+                order: p.order,
               })),
             },
           } : {}),
@@ -171,6 +190,10 @@ export async function PUT(request: Request, { params }: { params: { id: string }
       return updated;
     });
 
+    if (existingPhotos.length > 0) {
+      await deleteStoredPhotos(existingPhotos);
+    }
+
     return NextResponse.json(item);
   } catch (error: any) {
     console.error('Update item error:', error);
@@ -185,11 +208,12 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     const userId = session.user.id;
     const item = await prisma.item.findFirst({
       where: { id: params.id, userId },
-      include: { photos: true },
+      include: { photos: { select: { id: true, storageKey: true, itemId: true } } },
     });
     if (!item) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
     await prisma.item.delete({ where: { id: params.id } });
+    await deleteStoredPhotos(item.photos);
     return NextResponse.json({ success: true });
   } catch (error: any) {
     console.error('Delete item error:', error);

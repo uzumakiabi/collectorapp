@@ -7,6 +7,10 @@ import { prisma } from '@/lib/prisma';
 import { CURRENCIES, convertWithRates, getLiveRates } from '@/lib/currency';
 import { validatePhotos } from '@/lib/validate-photos';
 import { processPhoto } from '@/lib/photo-processing';
+import { getPhotoStorage, persistPhotos, photoKey } from '@/lib/photo-storage';
+import { readJsonWithLimit } from '@/lib/request-body';
+import { getClientIp, rateLimitShared } from '@/lib/rate-limit';
+import { nextOffset, parsePage } from '@/lib/pagination';
 
 export async function GET(request: Request) {
   try {
@@ -23,10 +27,7 @@ export async function GET(request: Request) {
     const condition = searchParams.get('condition');
     const minPrice = parseFloat(searchParams.get('minPrice') ?? '');
     const maxPrice = parseFloat(searchParams.get('maxPrice') ?? '');
-    const offsetRaw = parseInt(searchParams.get('offset') ?? '0', 10);
-    const offset = Number.isNaN(offsetRaw) ? 0 : Math.max(0, offsetRaw);
-    const limitRaw = parseInt(searchParams.get('limit') ?? '48', 10);
-    const limit = Math.min(100, Math.max(1, Number.isNaN(limitRaw) ? 48 : limitRaw));
+    const { offset, limit } = parsePage(searchParams.get('offset'), searchParams.get('limit'));
 
     const where: any = { userId };
     if (categoryId) where.categoryId = categoryId;
@@ -65,8 +66,7 @@ export async function GET(request: Request) {
       prisma.item.count({ where }),
     ]);
 
-    const nextOffset = offset + items.length < total ? offset + items.length : null;
-    return NextResponse.json({ items: items ?? [], total, nextOffset });
+    return NextResponse.json({ items: items ?? [], total, nextOffset: nextOffset(offset, items.length, total) });
   } catch (error: any) {
     console.error('Get items error:', error);
     return NextResponse.json({ error: 'Failed to fetch items' }, { status: 500 });
@@ -78,7 +78,13 @@ export async function POST(request: Request) {
     const session = await getServerSession(authOptions);
     if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const userId = session.user.id;
-    const body = await request.json();
+
+    const allowed = await rateLimitShared(`items:create:${userId}:${getClientIp(request)}`, 30, 60_000);
+    if (!allowed) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+
+    const parsed = await readJsonWithLimit(request);
+    if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: parsed.status });
+    const body = parsed.data;
     const { name, description, price, purchasePrice, purchaseDate, isGift, condition, categoryId, customValues, photos, folderIds, inputCurrency } = body;
 
     if (!name?.trim()) return NextResponse.json({ error: 'Name required' }, { status: 400 });
@@ -114,6 +120,9 @@ export async function POST(request: Request) {
       (photos ?? []).map((p: any) => processPhoto({ data: p.data, contentType: p.contentType }))
     );
 
+    const itemId = crypto.randomUUID();
+    const photoRows = await persistPhotos(itemId, processedPhotos);
+
     let purchaseDateValue: Date | null = null;
     if (purchaseDate !== undefined && purchaseDate !== null && purchaseDate !== '') {
       const parsedDate = new Date(purchaseDate);
@@ -137,6 +146,7 @@ export async function POST(request: Request) {
     const item = await prisma.$transaction(async (tx) => {
       const created = await tx.item.create({
         data: {
+          id: itemId,
           name: name.trim(),
           description: description ?? null,
           price: finalPrice,
@@ -148,11 +158,13 @@ export async function POST(request: Request) {
           userId,
           customValues: customValues ?? {},
           photos: {
-            create: processedPhotos.map((p, idx: number) => ({
+            create: photoRows.map((p) => ({
+              id: p.id,
               data: p.data,
               contentType: p.contentType,
               thumbnail: p.thumbnail,
-              order: idx,
+              storageKey: p.storageKey,
+              order: p.order,
             })),
           },
         },

@@ -39,7 +39,7 @@ describe('GET /api/photos/[id]', () => {
     expect(response.headers.get('Cache-Control')).toBe('private, max-age=31536000, immutable');
     expect(prismaMock.itemPhoto.findFirst).toHaveBeenCalledWith({
       where: { id: 'photo-1', item: { userId: 'user-1' } },
-      select: { data: true, thumbnail: true, contentType: true },
+      select: { id: true, data: true, thumbnail: true, contentType: true, storageKey: true, itemId: true },
     });
   });
 

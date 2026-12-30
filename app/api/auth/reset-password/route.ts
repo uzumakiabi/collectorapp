@@ -2,13 +2,13 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { rateLimit, getClientIp } from '@/lib/rate-limit';
+import { rateLimitShared, getClientIp } from '@/lib/rate-limit';
 import bcrypt from 'bcryptjs';
 
 export async function POST(request: Request) {
   try {
     const ip = getClientIp(request);
-    if (!rateLimit(`reset-password:${ip}`, 10, 15 * 60 * 1000)) {
+    if (!(await rateLimitShared(`reset-password:${ip}`, 10, 15 * 60 * 1000))) {
       return NextResponse.json({ error: 'Too many requests, please try again later' }, { status: 429 });
     }
 

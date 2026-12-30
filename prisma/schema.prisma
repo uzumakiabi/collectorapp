@@ -94,12 +94,22 @@ model ItemPhoto {
   id          String  @id @default(cuid())
   data        String?
   thumbnail   String?
+  storageKey  String?
   contentType String  @default("image/jpeg")
   order       Int     @default(0)
   itemId      String
   item        Item    @relation(fields: [itemId], references: [id], onDelete: Cascade)
 
   @@index([itemId])
+}
+
+model RateLimit {
+  key       String   @id
+  count     Int      @default(0)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
 }
 
 model Folder {

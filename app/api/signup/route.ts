@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { rateLimit, getClientIp } from '@/lib/rate-limit';
+import { rateLimitShared, getClientIp } from '@/lib/rate-limit';
 import bcrypt from 'bcryptjs';
 
 const DEFAULT_CATEGORIES = [
@@ -25,7 +25,7 @@ const CATEGORY_CUSTOM_FIELDS: Record<string, { name: string; fieldType: string }
 export async function POST(request: Request) {
   try {
     const ip = getClientIp(request);
-    if (!rateLimit(`signup:${ip}`, 5, 60 * 60 * 1000)) {
+    if (!(await rateLimitShared(`signup:${ip}`, 5, 60 * 60 * 1000))) {
       return NextResponse.json({ error: 'Too many requests, please try again later' }, { status: 429 });
     }
 
